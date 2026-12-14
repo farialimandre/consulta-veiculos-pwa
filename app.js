@@ -43,14 +43,12 @@ function getMonthKey() {
 }
 
 function getQuotaUsed() {
-  const key = `quota_${getMonthKey()}`;
-  return Number(localStorage.getItem(key) || "0");
+  return Number(localStorage.getItem(`quota_${getMonthKey()}`) || "0");
 }
 
 function incrementQuotaUsed() {
-  const key = `quota_${getMonthKey()}`;
   const next = getQuotaUsed() + 1;
-  localStorage.setItem(key, String(next));
+  localStorage.setItem(`quota_${getMonthKey()}`, String(next));
   renderQuota();
 }
 
@@ -63,17 +61,11 @@ function normalizePlate(raw) {
 }
 
 function isValidPlate(plate) {
-  const oldPattern = /^[A-Z]{3}[0-9]{4}$/;
-  const mercosulPattern = /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/;
-  return oldPattern.test(plate) || mercosulPattern.test(plate);
+  return /^[A-Z]{3}[0-9]{4}$/.test(plate) || /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/.test(plate);
 }
 
 function getHistory() {
-  try {
-    return JSON.parse(localStorage.getItem("vehicle_history") || "[]");
-  } catch {
-    return [];
-  }
+  try { return JSON.parse(localStorage.getItem("vehicle_history") || "[]"); } catch { return []; }
 }
 
 function saveToHistory(item) {
@@ -89,19 +81,12 @@ function renderHistory() {
     els.historyList.innerHTML = `<li class="muted">Nenhuma consulta feita ainda.</li>`;
     return;
   }
-  els.historyList.innerHTML = list
-    .map(
-      (item, idx) => `
-      <li class="history-item" data-index="${idx}">
-        <div>
-          <strong>${item.badge}</strong> • ${item.model} (${item.year})
-        </div>
-        <strong>${item.value}</strong>
-      </li>
-    `
-    )
-    .join("");
-
+  els.historyList.innerHTML = list.map((item, idx) => `
+    <li class="history-item" data-index="${idx}">
+      <div><strong>${item.badge}</strong> • ${item.model} (${item.year})</div>
+      <strong>${item.value}</strong>
+    </li>
+  `).join("");
   els.historyList.querySelectorAll(".history-item").forEach((el) => {
     el.addEventListener("click", () => {
       const chosen = list[Number(el.dataset.index)];
@@ -122,15 +107,10 @@ function showVehicleCard(data) {
 }
 
 async function lookupByPlate(plate) {
-  return {
-    key: `placa_${plate}`,
-    badge: plate,
-    category: "Carros",
-    model: "Exemplo: Fiat Argo Drive 1.0",
-    year: "2022",
-    value: "R$ 63.450,00",
-    refMonth: "Dezembro/2026",
-  };
+  const res = await fetch(`/.netlify/functions/consulta-placa?placa=${encodeURIComponent(plate)}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error || "Falha na consulta da placa.");
+  return data;
 }
 
 els.tabPlaca.addEventListener("click", () => {
@@ -153,27 +133,25 @@ els.btnSearchPlate.addEventListener("click", async () => {
   els.plateInput.value = plate;
 
   if (!isValidPlate(plate)) {
-    els.plateError.textContent = "Informe uma placa válida no padrão antigo (ABC1234) ou Mercosul (ABC1D23).";
+    els.plateError.textContent = "Informe uma placa válida (ABC1234 ou ABC1D23).";
     els.plateError.classList.remove("hidden");
     return;
   }
-
   if (getQuotaUsed() >= MONTHLY_QUOTA) {
-    els.plateError.textContent = `Limite mensal de ${MONTHLY_QUOTA} consultas atingido. Use o Modo Manual sem gastar cota.`;
+    els.plateError.textContent = `Limite mensal de ${MONTHLY_QUOTA} consultas atingido. Use o Modo Manual.`;
     els.plateError.classList.remove("hidden");
     return;
   }
 
   els.btnSearchPlate.disabled = true;
   els.btnSearchPlate.textContent = "Buscando...";
-
   try {
     const data = await lookupByPlate(plate);
     incrementQuotaUsed();
     saveToHistory(data);
     showVehicleCard(data);
-  } catch {
-    els.plateError.textContent = "Não foi possível consultar a placa agora. Tente novamente.";
+  } catch (err) {
+    els.plateError.textContent = err.message || "Erro ao consultar placa.";
     els.plateError.classList.remove("hidden");
   } finally {
     els.btnSearchPlate.disabled = false;
@@ -187,75 +165,39 @@ els.btnManualResult.addEventListener("click", () => {
   const model = els.modelInput.value.trim();
   const year = els.yearInput.value.trim() || "----";
   const value = els.valueInput.value.trim() || "A confirmar";
-
-  if (!model) {
-    alert("Preencha ao menos o modelo do veículo.");
-    return;
-  }
-
+  if (!model) return alert("Preencha ao menos o modelo.");
   const fullName = brand ? `${brand} ${model}` : model;
   const data = {
     key: `manual_${fullName}_${year}`.toLowerCase(),
     badge: `MANUAL • ${category.toUpperCase()}`,
-    category,
-    model: fullName,
-    year,
-    value,
-    refMonth: "Consulta manual",
+    category, model: fullName, year, value, refMonth: "Consulta manual",
   };
-
   saveToHistory(data);
   showVehicleCard(data);
 });
 
 els.btnCopySummary.addEventListener("click", async () => {
   if (!currentVehicle) return;
-  const text = [
-    `Veículo: ${currentVehicle.model}`,
-    `Ano: ${currentVehicle.year}`,
-    `Identificação: ${currentVehicle.badge}`,
-    `Valor de referência: ${currentVehicle.value} (${currentVehicle.refMonth})`,
-  ].join("\n");
-
-  try {
-    await navigator.clipboard.writeText(text);
-    els.copyFeedback.classList.remove("hidden");
-  } catch {
-    alert("Não foi possível copiar automaticamente.");
-  }
+  const text = `Veículo: ${currentVehicle.model}\nAno: ${currentVehicle.year}\nIdentificação: ${currentVehicle.badge}\nValor de referência: ${currentVehicle.value} (${currentVehicle.refMonth})`;
+  try { await navigator.clipboard.writeText(text); els.copyFeedback.classList.remove("hidden"); } catch { alert("Erro ao copiar."); }
 });
 
-els.btnClearHistory.addEventListener("click", () => {
-  localStorage.removeItem("vehicle_history");
-  renderHistory();
-});
-
+els.btnClearHistory.addEventListener("click", () => { localStorage.removeItem("vehicle_history"); renderHistory(); });
 els.btnOpenDebts.addEventListener("click", () => {
   if (!currentVehicle) return;
   els.modalVehicleLabel.textContent = `${currentVehicle.model} (${currentVehicle.badge})`;
   els.pixPriceLabel.textContent = PIX_PRICE_LABEL;
   els.pixStatusArea.classList.add("hidden");
-  els.pixStatusArea.textContent = "";
   els.debtModal.classList.remove("hidden");
 });
-
-els.btnCloseModal.addEventListener("click", () => {
-  els.debtModal.classList.add("hidden");
-});
-
+els.btnCloseModal.addEventListener("click", () => els.debtModal.classList.add("hidden"));
 els.btnGeneratePix.addEventListener("click", () => {
   els.pixStatusArea.classList.remove("hidden");
-  els.pixStatusArea.innerHTML = `
-    <strong>Cobrança Pix preparada (${PIX_PRICE_LABEL})</strong><br/>
-    Próximo passo: conectar a Supabase Edge Function do gateway Pix e o webhook que libera a consulta de débitos após o pagamento.
-  `;
+  els.pixStatusArea.innerHTML = `<strong>Cobrança Pix (${PIX_PRICE_LABEL})</strong><br/>Aguardando integração com Supabase/gateway Pix.`;
 });
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }
-
 renderQuota();
 renderHistory();
