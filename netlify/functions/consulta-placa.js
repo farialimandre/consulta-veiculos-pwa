@@ -52,14 +52,18 @@ exports.handler = async (event) => {
       };
     }
 
-    // Normaliza campos comuns de retorno de APIs veiculares sem inventar valores
     const data = raw?.data || raw;
-    const brand = data?.marca || data?.brand || "";
-    const model = data?.modelo || data?.model || "";
-    const year = String(data?.anoModelo || data?.ano || data?.modelYear || "----");
-    const value = data?.valorFipe || data?.fipe || data?.price || "A consultar";
-    const refMonth = data?.mesReferencia || data?.referenceMonth || "Atual";
-    const category = data?.segmento || data?.tipo || "Veículos";
+    const brand = data?.marca || data?.brand || data?.MARCA || "";
+    const model = data?.modelo || data?.model || data?.MODELO || "";
+    const year = String(
+      data?.anoModelo || data?.ano || data?.modelYear || data?.ANO_MODELO || "----"
+    );
+    const value =
+      data?.valorFipe || data?.fipe || data?.price || data?.VALOR_FIPE || "A consultar";
+    const refMonth =
+      data?.mesReferencia || data?.referenceMonth || data?.MES_REFERENCIA || "Atual";
+    const category =
+      data?.segmento || data?.tipo || data?.SEGMENTO || "Veículos";
 
     return {
       statusCode: 200,
@@ -68,7 +72,7 @@ exports.handler = async (event) => {
         key: `placa_${plate}`,
         badge: plate,
         category,
-        model: [brand, model].filter(Boolean).join(" ") || "Veículo identificado",
+        model: [brand, model].filter(Boolean).join(" ") || "Veículo não mapeado",
         year,
         value,
         refMonth,
