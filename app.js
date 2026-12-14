@@ -46,12 +46,6 @@ function getQuotaUsed() {
   return Number(localStorage.getItem(`quota_${getMonthKey()}`) || "0");
 }
 
-function incrementQuotaUsed() {
-  const next = getQuotaUsed() + 1;
-  localStorage.setItem(`quota_${getMonthKey()}`, String(next));
-  renderQuota();
-}
-
 function renderQuota() {
   els.quotaCounter.textContent = `${getQuotaUsed()} / ${MONTHLY_QUOTA}`;
 }
@@ -106,13 +100,6 @@ function showVehicleCard(data) {
   els.resultCard.classList.remove("hidden");
 }
 
-async function lookupByPlate(plate) {
-  const res = await fetch(`/.netlify/functions/consulta-placa?placa=${encodeURIComponent(plate)}`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error || "Falha na consulta da placa.");
-  return data;
-}
-
 els.tabPlaca.addEventListener("click", () => {
   els.tabPlaca.classList.add("active");
   els.tabManual.classList.remove("active");
@@ -127,7 +114,7 @@ els.tabManual.addEventListener("click", () => {
   els.panelPlaca.classList.add("hidden");
 });
 
-els.btnSearchPlate.addEventListener("click", async () => {
+els.btnSearchPlate.addEventListener("click", () => {
   els.plateError.classList.add("hidden");
   const plate = normalizePlate(els.plateInput.value);
   els.plateInput.value = plate;
@@ -137,26 +124,9 @@ els.btnSearchPlate.addEventListener("click", async () => {
     els.plateError.classList.remove("hidden");
     return;
   }
-  if (getQuotaUsed() >= MONTHLY_QUOTA) {
-    els.plateError.textContent = `Limite mensal de ${MONTHLY_QUOTA} consultas atingido. Use o Modo Manual.`;
-    els.plateError.classList.remove("hidden");
-    return;
-  }
 
-  els.btnSearchPlate.disabled = true;
-  els.btnSearchPlate.textContent = "Buscando...";
-  try {
-    const data = await lookupByPlate(plate);
-    incrementQuotaUsed();
-    saveToHistory(data);
-    showVehicleCard(data);
-  } catch (err) {
-    els.plateError.textContent = err.message || "Erro ao consultar placa.";
-    els.plateError.classList.remove("hidden");
-  } finally {
-    els.btnSearchPlate.disabled = false;
-    els.btnSearchPlate.textContent = "Consultar";
-  }
+  els.plateError.textContent = "Consulta automática por placa desativada. Use a aba Modo Manual (sem gastar cota).";
+  els.plateError.classList.remove("hidden");
 });
 
 els.btnManualResult.addEventListener("click", () => {
@@ -193,7 +163,7 @@ els.btnOpenDebts.addEventListener("click", () => {
 els.btnCloseModal.addEventListener("click", () => els.debtModal.classList.add("hidden"));
 els.btnGeneratePix.addEventListener("click", () => {
   els.pixStatusArea.classList.remove("hidden");
-  els.pixStatusArea.innerHTML = `<strong>Cobrança Pix (${PIX_PRICE_LABEL})</strong><br/>Aguardando integração com Supabase/gateway Pix.`;
+  els.pixStatusArea.innerHTML = `<strong>Cobrança Pix (${PIX_PRICE_LABEL})</strong><br/>Função em pausa.`;
 });
 
 if ("serviceWorker" in navigator) {
