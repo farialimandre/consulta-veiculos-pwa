@@ -37,6 +37,7 @@ const els = {
 };
 
 let currentVehicle = null;
+let isFetchingReference = false;
 
 function getMonthKey() {
   const now = new Date();
@@ -60,7 +61,11 @@ function isValidPlate(plate) {
 }
 
 function getHistory() {
-  try { return JSON.parse(localStorage.getItem("vehicle_history") || "[]"); } catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem("vehicle_history") || "[]");
+  } catch {
+    return [];
+  }
 }
 
 function saveToHistory(item) {
@@ -76,12 +81,16 @@ function renderHistory() {
     els.historyList.innerHTML = `<li class="muted">Nenhuma consulta feita ainda.</li>`;
     return;
   }
-  els.historyList.innerHTML = list.map((item, idx) => `
+  els.historyList.innerHTML = list
+    .map(
+      (item, idx) => `
     <li class="history-item" data-index="${idx}">
       <div><strong>${item.badge}</strong> • ${item.model} (${item.year})</div>
       <strong>${item.value}</strong>
     </li>
-  `).join("");
+  `
+    )
+    .join("");
   els.historyList.querySelectorAll(".history-item").forEach((el) => {
     el.addEventListener("click", () => {
       const chosen = list[Number(el.dataset.index)];
@@ -194,6 +203,7 @@ els.yearSelect.addEventListener("change", () => {
 });
 
 els.btnManualResult.addEventListener("click", async () => {
+  if (isFetchingReference) return;
   setManualError("");
   const cat = els.categorySelect.value;
   const brandCode = els.brandSelect.value;
@@ -201,6 +211,7 @@ els.btnManualResult.addEventListener("click", async () => {
   const yearCode = els.yearSelect.value;
   if (!brandCode || !modelCode || !yearCode) return;
 
+  isFetchingReference = true;
   els.btnManualResult.disabled = true;
   els.btnManualResult.textContent = "Buscando valor...";
 
@@ -231,7 +242,8 @@ els.btnManualResult.addEventListener("click", async () => {
   } catch {
     setManualError("Erro ao buscar o valor de referência. Tente novamente.");
   } finally {
-    els.btnManualResult.disabled = false;
+    isFetchingReference = false;
+    els.btnManualResult.disabled = !els.yearSelect.value;
     els.btnManualResult.textContent = "Consultar valor de referência";
   }
 });
@@ -269,10 +281,19 @@ els.btnSearchPlate.addEventListener("click", () => {
 els.btnCopySummary.addEventListener("click", async () => {
   if (!currentVehicle) return;
   const text = `Veículo: ${currentVehicle.model}\nAno: ${currentVehicle.year}\nIdentificação: ${currentVehicle.badge}\nValor de referência: ${currentVehicle.value} (${currentVehicle.refMonth})`;
-  try { await navigator.clipboard.writeText(text); els.copyFeedback.classList.remove("hidden"); } catch { alert("Erro ao copiar."); }
+  try {
+    await navigator.clipboard.writeText(text);
+    els.copyFeedback.classList.remove("hidden");
+  } catch {
+    alert("Erro ao copiar.");
+  }
 });
 
-els.btnClearHistory.addEventListener("click", () => { localStorage.removeItem("vehicle_history"); renderHistory(); });
+els.btnClearHistory.addEventListener("click", () => {
+  localStorage.removeItem("vehicle_history");
+  renderHistory();
+});
+
 els.btnOpenDebts.addEventListener("click", () => {
   if (!currentVehicle) return;
   els.modalVehicleLabel.textContent = `${currentVehicle.model} (${currentVehicle.badge})`;
@@ -280,7 +301,9 @@ els.btnOpenDebts.addEventListener("click", () => {
   els.pixStatusArea.classList.add("hidden");
   els.debtModal.classList.remove("hidden");
 });
+
 els.btnCloseModal.addEventListener("click", () => els.debtModal.classList.add("hidden"));
+
 els.btnGeneratePix.addEventListener("click", () => {
   els.pixStatusArea.classList.remove("hidden");
   els.pixStatusArea.innerHTML = `<strong>Cobrança Pix (${PIX_PRICE_LABEL})</strong><br/>Função em pausa.`;
