@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Consulta Veicular & Referência</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Consulta Veicular</h1>
+      <p class="subtitle">Valores de referência • Carros, motos e caminhões</p>
+    </div>
+    <div class="quota-box" title="Limite mensal gratuito configurado">
+      <span>Mês atual</span>
+      <strong id="quotaCounter">0 / 89</strong>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs">
+      <button id="tabPlaca" class="tab active" type="button">Buscar por Placa</button>
+      <button id="tabManual" class="tab" type="button">Modo Manual (Sem Placa)</button>
+    </div>
+
+    <section id="panelPlaca" class="card">
+      <label for="plateInput">Digite a placa (antiga ou Mercosul)</label>
+      <div class="input-row">
+        <input
+          id="plateInput"
+          type="text"
+          maxlength="8"
+          placeholder="Ex: ABC1D23 ou ABC1234"
+          autocomplete="off"
+        />
+        <button id="btnSearchPlate" class="btn-primary" type="button">Consultar</button>
+      </div>
+      <p id="plateError" class="error-text hidden"></p>
+    </section>
+
+    <section id="panelManual" class="card hidden">
+      <label for="categorySelect">Categoria</label>
+      <select id="categorySelect">
+        <option value="Carros">Carros e utilitários leves</option>
+        <option value="Motos">Motos</option>
+        <option value="Caminhões">Caminhões e micro-ônibus</option>
+      </select>
+
+      <div class="grid-2">
+        <div>
+          <label for="brandInput">Marca</label>
+          <input id="brandInput" type="text" placeholder="Ex: Volkswagen" />
+        </div>
+        <div>
+          <label for="modelInput">Modelo</label>
+          <input id="modelInput" type="text" placeholder="Ex: Gol 1.6 MSI" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="yearInput">Ano modelo</label>
+          <input id="yearInput" type="number" placeholder="Ex: 2021" />
+        </div>
+        <div>
+          <label for="valueInput">Valor de referência (R$)</label>
+          <input id="valueInput" type="text" placeholder="Ex: R$ 54.800,00" />
+        </div>
+      </div>
+
+      <button id="btnManualResult" class="btn-secondary full-width" type="button">
+        Gerar card de referência
+      </button>
+    </section>
+
+    <section id="resultCard" class="card result-card hidden">
+      <div class="result-header">
+        <span id="badgePlate" class="badge">PLACA</span>
+        <span id="refMonth" class="ref-month">Ref: --/----</span>
+      </div>
+
+      <h2 id="vehicleModel">Modelo do veículo</h2>
+      <p id="vehicleYear" class="muted">Ano: ---- • Categoria: ----</p>
+
+      <div class="price-box">
+        <span>Valor de referência</span>
+        <strong id="vehicleValue">R$ 0,00</strong>
+      </div>
+
+      <p class="disclaimer">
+        Valor médio de referência. Não considera estado de conservação, km, opcionais, região ou débitos.
+      </p>
+
+      <div class="actions-row">
+        <button id="btnCopySummary" class="btn-secondary" type="button">
+          Copiar resumo
+        </button>
+        <button id="btnOpenDebts" class="btn-accent" type="button">
+          Consultar débitos (Pix)
+        </button>
+      </div>
+      <p id="copyFeedback" class="success-text hidden">Resumo copiado para a área de transferência!</p>
+    </section>
+
+    <section class="card">
+      <div class="section-title-row">
+        <h3>Consultas recentes</h3>
+        <button id="btnClearHistory" class="link-btn" type="button">Limpar</button>
+      </div>
+      <ul id="historyList" class="history-list">
+        <li class="muted">Nenhuma consulta feita ainda.</li>
+      </ul>
+    </section>
+  </main>
+
+  <div id="debtModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Consulta de Débitos e Restrições</h3>
+        <button id="btnCloseModal" class="icon-btn" type="button">✕</button>
+      </div>
+      <p class="muted">
+        Veículo selecionado: <strong id="modalVehicleLabel">-</strong>
+      </p>
+      <div class="pix-box">
+        <span>Valor da consulta avulsa</span>
+        <strong id="pixPriceLabel">R$ 9,90</strong>
+      </div>
+      <p class="disclaimer">
+        Após a confirmação do pagamento via Pix, o sistema consulta débitos/restrições do veículo e exibe apenas dados veiculares (sem expor dados pessoais do proprietário).
+      </p>
+      <div id="pixStatusArea" class="pix-status hidden"></div>
+      <button id="btnGeneratePix" class="btn-accent full-width" type="button">
+        Gerar Pix Copia e Cola
+      </button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
