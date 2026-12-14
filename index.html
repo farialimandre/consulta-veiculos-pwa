@@ -23,7 +23,7 @@
   <main class="container">
     <div class="tabs">
       <button id="tabPlaca" class="tab active" type="button">Buscar por Placa</button>
-      <button id="tabManual" class="tab" type="button">Modo Manual (Sem Placa)</button>
+      <button id="tabManual" class="tab" type="button">Tabela de Referência</button>
     </div>
 
     <section id="panelPlaca" class="card">
@@ -44,41 +44,36 @@
     <section id="panelManual" class="card hidden">
       <label for="categorySelect">Categoria</label>
       <select id="categorySelect">
-        <option value="Carros">Carros e utilitários leves</option>
-        <option value="Motos">Motos</option>
-        <option value="Caminhões">Caminhões e micro-ônibus</option>
+        <option value="carros">Carros e utilitários leves</option>
+        <option value="motos">Motos</option>
+        <option value="caminhoes">Caminhões e micro-ônibus</option>
       </select>
 
-      <div class="grid-2">
-        <div>
-          <label for="brandInput">Marca</label>
-          <input id="brandInput" type="text" placeholder="Ex: Volkswagen" />
-        </div>
-        <div>
-          <label for="modelInput">Modelo</label>
-          <input id="modelInput" type="text" placeholder="Ex: Gol 1.6 MSI" />
-        </div>
-      </div>
+      <label for="brandSelect">Marca</label>
+      <select id="brandSelect">
+        <option value="">Carregando marcas...</option>
+      </select>
 
-      <div class="grid-2">
-        <div>
-          <label for="yearInput">Ano modelo</label>
-          <input id="yearInput" type="number" placeholder="Ex: 2021" />
-        </div>
-        <div>
-          <label for="valueInput">Valor de referência (R$)</label>
-          <input id="valueInput" type="text" placeholder="Ex: R$ 54.800,00" />
-        </div>
-      </div>
+      <label for="modelSelect">Modelo</label>
+      <select id="modelSelect" disabled>
+        <option value="">Escolha a marca primeiro</option>
+      </select>
 
-      <button id="btnManualResult" class="btn-secondary full-width" type="button">
-        Gerar card de referência
+      <label for="yearSelect">Ano / Combustível</label>
+      <select id="yearSelect" disabled>
+        <option value="">Escolha o modelo primeiro</option>
+      </select>
+
+      <p id="manualError" class="error-text hidden"></p>
+
+      <button id="btnManualResult" class="btn-secondary full-width" type="button" disabled>
+        Consultar valor de referência
       </button>
     </section>
 
     <section id="resultCard" class="card result-card hidden">
       <div class="result-header">
-        <span id="badgePlate" class="badge">PLACA</span>
+        <span id="badgePlate" class="badge">REFERÊNCIA</span>
         <span id="refMonth" class="ref-month">Ref: --/----</span>
       </div>
 

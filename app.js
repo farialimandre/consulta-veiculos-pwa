@@ -1,5 +1,6 @@
 const MONTHLY_QUOTA = 89;
 const PIX_PRICE_LABEL = "R$ 9,90";
+const FIPE_BASE = "https://parallelum.com.br/fipe/api/v1";
 
 const els = {
   quotaCounter: document.getElementById("quotaCounter"),
@@ -11,10 +12,10 @@ const els = {
   btnSearchPlate: document.getElementById("btnSearchPlate"),
   plateError: document.getElementById("plateError"),
   categorySelect: document.getElementById("categorySelect"),
-  brandInput: document.getElementById("brandInput"),
-  modelInput: document.getElementById("modelInput"),
-  yearInput: document.getElementById("yearInput"),
-  valueInput: document.getElementById("valueInput"),
+  brandSelect: document.getElementById("brandSelect"),
+  modelSelect: document.getElementById("modelSelect"),
+  yearSelect: document.getElementById("yearSelect"),
+  manualError: document.getElementById("manualError"),
   btnManualResult: document.getElementById("btnManualResult"),
   resultCard: document.getElementById("resultCard"),
   badgePlate: document.getElementById("badgePlate"),
@@ -100,6 +101,141 @@ function showVehicleCard(data) {
   els.resultCard.classList.remove("hidden");
 }
 
+function setManualError(msg) {
+  if (!msg) {
+    els.manualError.classList.add("hidden");
+    els.manualError.textContent = "";
+    return;
+  }
+  els.manualError.textContent = msg;
+  els.manualError.classList.remove("hidden");
+}
+
+async function loadBrands() {
+  setManualError("");
+  const cat = els.categorySelect.value;
+  els.brandSelect.disabled = true;
+  els.brandSelect.innerHTML = `<option value="">Carregando marcas...</option>`;
+  els.modelSelect.disabled = true;
+  els.modelSelect.innerHTML = `<option value="">Escolha a marca primeiro</option>`;
+  els.yearSelect.disabled = true;
+  els.yearSelect.innerHTML = `<option value="">Escolha o modelo primeiro</option>`;
+  els.btnManualResult.disabled = true;
+
+  try {
+    const res = await fetch(`${FIPE_BASE}/${cat}/marcas`);
+    if (!res.ok) throw new Error();
+    const brands = await res.json();
+    els.brandSelect.innerHTML =
+      `<option value="">Selecione a marca</option>` +
+      brands.map((b) => `<option value="${b.codigo}">${b.nome}</option>`).join("");
+    els.brandSelect.disabled = false;
+  } catch {
+    els.brandSelect.innerHTML = `<option value="">Falha ao carregar marcas</option>`;
+    setManualError("Não foi possível carregar as marcas agora. Tente novamente.");
+  }
+}
+
+async function loadModels() {
+  setManualError("");
+  const cat = els.categorySelect.value;
+  const brandCode = els.brandSelect.value;
+  els.modelSelect.disabled = true;
+  els.modelSelect.innerHTML = `<option value="">Carregando modelos...</option>`;
+  els.yearSelect.disabled = true;
+  els.yearSelect.innerHTML = `<option value="">Escolha o modelo primeiro</option>`;
+  els.btnManualResult.disabled = true;
+  if (!brandCode) return;
+
+  try {
+    const res = await fetch(`${FIPE_BASE}/${cat}/marcas/${brandCode}/modelos`);
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    const models = data.modelos || [];
+    els.modelSelect.innerHTML =
+      `<option value="">Selecione o modelo</option>` +
+      models.map((m) => `<option value="${m.codigo}">${m.nome}</option>`).join("");
+    els.modelSelect.disabled = false;
+  } catch {
+    els.modelSelect.innerHTML = `<option value="">Falha ao carregar modelos</option>`;
+    setManualError("Não foi possível carregar os modelos.");
+  }
+}
+
+async function loadYears() {
+  setManualError("");
+  const cat = els.categorySelect.value;
+  const brandCode = els.brandSelect.value;
+  const modelCode = els.modelSelect.value;
+  els.yearSelect.disabled = true;
+  els.yearSelect.innerHTML = `<option value="">Carregando anos...</option>`;
+  els.btnManualResult.disabled = true;
+  if (!modelCode) return;
+
+  try {
+    const res = await fetch(`${FIPE_BASE}/${cat}/marcas/${brandCode}/modelos/${modelCode}/anos`);
+    if (!res.ok) throw new Error();
+    const years = await res.json();
+    els.yearSelect.innerHTML =
+      `<option value="">Selecione o ano</option>` +
+      years.map((y) => `<option value="${y.codigo}">${y.nome}</option>`).join("");
+    els.yearSelect.disabled = false;
+  } catch {
+    els.yearSelect.innerHTML = `<option value="">Falha ao carregar anos</option>`;
+    setManualError("Não foi possível carregar os anos.");
+  }
+}
+
+els.categorySelect.addEventListener("change", loadBrands);
+els.brandSelect.addEventListener("change", loadModels);
+els.modelSelect.addEventListener("change", loadYears);
+els.yearSelect.addEventListener("change", () => {
+  els.btnManualResult.disabled = !els.yearSelect.value;
+});
+
+els.btnManualResult.addEventListener("click", async () => {
+  setManualError("");
+  const cat = els.categorySelect.value;
+  const brandCode = els.brandSelect.value;
+  const modelCode = els.modelSelect.value;
+  const yearCode = els.yearSelect.value;
+  if (!brandCode || !modelCode || !yearCode) return;
+
+  els.btnManualResult.disabled = true;
+  els.btnManualResult.textContent = "Buscando valor...";
+
+  try {
+    const res = await fetch(
+      `${FIPE_BASE}/${cat}/marcas/${brandCode}/modelos/${modelCode}/anos/${yearCode}`
+    );
+    if (!res.ok) throw new Error();
+    const v = await res.json();
+    const catLabel =
+      cat === "carros" ? "Carros" : cat === "motos" ? "Motos" : "Caminhões";
+    const yearLabel =
+      v.AnoModelo && String(v.AnoModelo) !== "32000"
+        ? `${v.AnoModelo} (${v.Combustivel || ""})`.trim()
+        : v.Combustivel || "Zero KM";
+
+    const data = {
+      key: `ref_${cat}_${brandCode}_${modelCode}_${yearCode}`,
+      badge: `REF • ${catLabel.toUpperCase()}`,
+      category: catLabel,
+      model: `${v.Marca} ${v.Modelo}`,
+      year: yearLabel,
+      value: v.Valor,
+      refMonth: v.MesReferencia || "Atual",
+    };
+    saveToHistory(data);
+    showVehicleCard(data);
+  } catch {
+    setManualError("Erro ao buscar o valor de referência. Tente novamente.");
+  } finally {
+    els.btnManualResult.disabled = false;
+    els.btnManualResult.textContent = "Consultar valor de referência";
+  }
+});
+
 els.tabPlaca.addEventListener("click", () => {
   els.tabPlaca.classList.add("active");
   els.tabManual.classList.remove("active");
@@ -112,6 +248,7 @@ els.tabManual.addEventListener("click", () => {
   els.tabPlaca.classList.remove("active");
   els.panelManual.classList.remove("hidden");
   els.panelPlaca.classList.add("hidden");
+  if (els.brandSelect.options.length <= 1) loadBrands();
 });
 
 els.btnSearchPlate.addEventListener("click", () => {
@@ -125,25 +262,8 @@ els.btnSearchPlate.addEventListener("click", () => {
     return;
   }
 
-  els.plateError.textContent = "Consulta automática por placa desativada. Use a aba Modo Manual (sem gastar cota).";
+  els.plateError.textContent = "Consulta por placa sem API externa ativa. Use a aba Tabela de Referência (gratuita).";
   els.plateError.classList.remove("hidden");
-});
-
-els.btnManualResult.addEventListener("click", () => {
-  const category = els.categorySelect.value;
-  const brand = els.brandInput.value.trim();
-  const model = els.modelInput.value.trim();
-  const year = els.yearInput.value.trim() || "----";
-  const value = els.valueInput.value.trim() || "A confirmar";
-  if (!model) return alert("Preencha ao menos o modelo.");
-  const fullName = brand ? `${brand} ${model}` : model;
-  const data = {
-    key: `manual_${fullName}_${year}`.toLowerCase(),
-    badge: `MANUAL • ${category.toUpperCase()}`,
-    category, model: fullName, year, value, refMonth: "Consulta manual",
-  };
-  saveToHistory(data);
-  showVehicleCard(data);
 });
 
 els.btnCopySummary.addEventListener("click", async () => {
@@ -171,3 +291,4 @@ if ("serviceWorker" in navigator) {
 }
 renderQuota();
 renderHistory();
+loadBrands();
